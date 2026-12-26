@@ -89,6 +89,22 @@ body {
   font-family: "IBM Plex Sans Arabic", sans-serif;
   box-sizing: border-box;
 }
+
+.successSnackbar {
+  --mat-snack-bar-container-color: #2e7d32;
+  --mat-snack-bar-supporting-text-color: #ffffff;
+  --mat-snack-bar-button-color: #ffffff;
+}
+
+.add-cycle-dialog-panel .mat-mdc-dialog-surface {
+  border-radius: 24px;
+  box-shadow: 0 24px 48px rgba(18, 18, 23, 0.18);
+}
+
+.date-input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
 .loading-shade {
   position: absolute;
   top: 0;

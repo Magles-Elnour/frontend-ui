@@ -9,6 +9,7 @@ import { form, validate } from '@angular/forms/signals';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -21,6 +22,8 @@ import { EmptyResultComponent } from '../../../../shared/ui-components/templates
 import { InputComponent } from '../../../../shared/ui-components/atoms/input/input.component';
 import { Cycle, CycleStatus } from '../../models/cycle';
 import { CyclesService } from '../../services/cycles.service';
+import { AddCycleDialogComponent } from '../add-cycle-dialog/add-cycle-dialog.component';
+import { CycleEditDialogComponent } from '../cycle-edit-dialog/cycle-edit-dialog.component';
 
 @Component({
   selector: 'app-chanting-list',
@@ -28,6 +31,7 @@ import { CyclesService } from '../../services/cycles.service';
     PageHeaderComponent,
     MatButtonModule,
     MatIconModule,
+    MatDialogModule,
     MatPaginatorModule,
     RouterLink,
     TranslocoPipe,
@@ -49,11 +53,13 @@ export class ChantingListComponent {
   ];
 
   private cyclesService = inject(CyclesService);
+  private dialog = inject(MatDialog);
 
   cycles = signal<Cycle[]>([]);
   pageNumber = signal(0);
   pageSize = signal(20);
   totalCount = signal(0);
+  latestCycleNumber = signal(0);
   loading = signal(false);
   readonly searchModel = signal({ number: '' });
   readonly searchForm = form(this.searchModel, (path) => {
@@ -99,8 +105,13 @@ export class ChantingListComponent {
         takeUntilDestroyed(),
       )
       .subscribe((response) => {
-        this.cycles.set(response.content);
+        this.cycles.set([...response.content].sort((first, second) => second.number - first.number));
         this.totalCount.set(response.totalElements);
+        if (!this.searchModel().number && this.pageNumber() === 0 && response.content.length) {
+          this.latestCycleNumber.set(
+            Math.max(...response.content.map((cycle) => cycle.number)),
+          );
+        }
       });
     toObservable(this.searchModel)
       .pipe(
@@ -119,6 +130,38 @@ export class ChantingListComponent {
 
   loadCycles(): void {
     this.reload$.next();
+  }
+
+  openAddCycleDialog(): void {
+    this.dialog
+      .open(AddCycleDialogComponent, {
+        width: '520px',
+        maxWidth: 'calc(100vw - 32px)',
+        panelClass: 'add-cycle-dialog-panel',
+        data: { number: this.latestCycleNumber() + 1 },
+      })
+      .afterClosed()
+      .subscribe((created) => {
+        if (created) {
+          this.loadCycles();
+        }
+      });
+  }
+
+  openEditCycleDialog(cycle: Cycle): void {
+    this.dialog
+      .open(CycleEditDialogComponent, {
+        width: '520px',
+        maxWidth: 'calc(100vw - 32px)',
+        panelClass: 'add-cycle-dialog-panel',
+        data: { cycle },
+      })
+      .afterClosed()
+      .subscribe((updated) => {
+        if (updated) {
+          this.loadCycles();
+        }
+      });
   }
 
   onPageChange(event: PageEvent): void {
